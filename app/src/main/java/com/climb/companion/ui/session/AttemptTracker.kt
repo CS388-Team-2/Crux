@@ -11,15 +11,17 @@ import android.hardware.SensorManager
 // Accelerometer is used to estimate positon and make an x y graph
 class AttemptTracker(
     context: Context,
+    private val onStatus: (String) -> Unit = {},
     private val onAttempt: (maxHeight: Double, seconds: Int, path: String) -> Unit,
 ) : SensorEventListener {
 
     // Numbers to tune on a real phone
     private val startHeight = 0.5   // meters above the ground that count as climbing
     private val groundHeight = 0.3  // lower than this counts as back on the ground
-    private val minHeight = 1.0     // attempts that never get this high are ignored
     private val fadeSeconds = 1.5   // sideways speed fades with this time constant so x does not run away
     private val noiseLimit = 0.1    // remove x axis sensor noise
+    private val calibrationCount = 10 // pressure readings averaged to learn the ground
+    private val smoothCount = 5     // median smoothing, uses the middle of this many readings
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val barometer: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE)
@@ -33,6 +35,10 @@ class AttemptTracker(
     private var climbing = false
     private var startMillis = 0L
     private var maxHeight = 0.0
+    private var pressureTotal = 0f  // added up while learning the ground
+    private var pressureCount = 0
+    private val recent = ArrayDeque<Float>() // last few pressure readings, for smoothing
+    private var lastStatus = ""
 
     // The x y path of the current attempt
     private var x = 0.0
@@ -40,12 +46,12 @@ class AttemptTracker(
     private var lastNanos = 0L
     private val points = mutableListOf<String>()
 
-    // Starts listening the ground level is learned from the first reading
+    // Starts listening. The ground level is learned from the first few readings
+    // Coming back from another screen keeps the ground level we already have
     fun start() {
         if (running || barometer == null) return
         running = true
-        groundPressure = 0f
-        climbing = false
+        if (groundPressure == 0f) beginCalibration()
         sensorManager.registerListener(this, barometer, SensorManager.SENSOR_DELAY_NORMAL)
         if (sideways != null) {
             sensorManager.registerListener(this, sideways, SensorManager.SENSOR_DELAY_GAME)
@@ -55,6 +61,27 @@ class AttemptTracker(
     fun stop() {
         running = false
         sensorManager.unregisterListener(this)
+    }
+
+    // Re-zero button, learns the ground level again
+    fun recalibrate() {
+        if (running) beginCalibration()
+    }
+
+    private fun beginCalibration() {
+        groundPressure = 0f
+        climbing = false
+        pressureTotal = 0f
+        pressureCount = 0
+        recent.clear()
+        setStatus("Calibrating, hold still")
+    }
+
+    // Tells the screen what the tracker is doing
+    private fun setStatus(text: String) {
+        if (text == lastStatus) return
+        lastStatus = text
+        onStatus(text)
     }
 
     // Android calls this every time a sensor has a new reading
@@ -81,10 +108,20 @@ class AttemptTracker(
     }
 
     // Uses a new pressure reading to find where an attempt starts and ends
-    private fun checkHeight(reading: Float) {
-        // The first reading is the ground level
+    private fun checkHeight(raw: Float) {
+        // Use the middle of the last few readings so one noisy reading does not matter
+        recent.addLast(raw)
+        if (recent.size > smoothCount) recent.removeFirst()
+        if (recent.size < smoothCount) return
+        val reading = recent.sorted()[smoothCount / 2]
+
+        // The average of the first readings is the ground level
         if (groundPressure == 0f) {
-            groundPressure = reading
+            pressureTotal += reading
+            pressureCount++
+            if (pressureCount < calibrationCount) return
+            groundPressure = pressureTotal / pressureCount
+            setStatus("Ready")
             return
         }
 
@@ -101,6 +138,7 @@ class AttemptTracker(
                 speed = 0.0
                 points.clear()
                 addPoint(height)
+                setStatus("Climbing")
             }
             return
         }
@@ -111,10 +149,9 @@ class AttemptTracker(
         // finish attempt
         if (height < groundHeight) {
             climbing = false
-            if (maxHeight >= minHeight) {
-                val seconds = ((System.currentTimeMillis() - startMillis) / 1000).toInt()
-                onAttempt(maxHeight, seconds, points.joinToString(";"))
-            }
+            val seconds = ((System.currentTimeMillis() - startMillis) / 1000).toInt()
+            onAttempt(maxHeight, seconds, points.joinToString(";"))
+            setStatus("Ready")
         }
     }
 
