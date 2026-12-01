@@ -56,6 +56,9 @@
             android:name=".ui.diary.DiaryEntryActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.diary.DiaryAttemptsActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

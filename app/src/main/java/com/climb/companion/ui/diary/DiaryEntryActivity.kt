@@ -1,5 +1,6 @@
 package com.climb.companion.ui.diary
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -33,6 +34,7 @@ class DiaryEntryActivity : AppCompatActivity() {
     private lateinit var dDistance: TextView
     private var originalTitle = ""
     private var originalNotes = ""
+    private var date = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +63,12 @@ class DiaryEntryActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = confirmLeave()
         })
 
+        findViewById<TextView>((R.id.SessionLabel)).setOnClickListener {
+            val intent = Intent(this, DiaryAttemptsActivity::class.java)
+            intent.putExtra("date", date)
+            startActivity(intent)
+        }
+
         val saveButton = findViewById<Button>(R.id.save_button)
         if (logId != -1L) {
             lifecycleScope.launch {
@@ -69,6 +77,7 @@ class DiaryEntryActivity : AppCompatActivity() {
                 originalNotes = log.notes.orEmpty()
                 dTitle.setText(originalTitle, TextView.BufferType.EDITABLE)
                 dDate.text = getDate(log.date)
+                date = log.date
                 dBody.setText(originalNotes, TextView.BufferType.EDITABLE)
                 bindDayStats(dao.getDailyLogData(logId) ?: dao.getDailyStatsForDate(userId, log.date))
             }
@@ -76,6 +85,7 @@ class DiaryEntryActivity : AppCompatActivity() {
         } else {
             val todayString = todayYmd()
             dDate.text = getDate(todayString)
+            date = todayString
             lifecycleScope.launch {
                 bindDayStats(dao.getDailyStatsForDate(userId, todayString))
             }

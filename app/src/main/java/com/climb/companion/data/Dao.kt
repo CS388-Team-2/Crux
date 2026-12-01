@@ -126,6 +126,9 @@ interface AppDao{
     @Query("SELECT * FROM Attempts WHERE attemptId = :id")
     suspend fun getAttemptById(id: Long): List<Attempts>
 
+    @Query("SELECT a.* FROM Attempts a JOIN Sessions s on a.sId = s.sessionId WHERE s.userId = :id and s.date = :date ")
+    fun getDailyAttempts(id: Long, date: String): Flow<List<Attempts>>
+
     @Update
     suspend fun updateAttempt(attempt: Attempts)
 
