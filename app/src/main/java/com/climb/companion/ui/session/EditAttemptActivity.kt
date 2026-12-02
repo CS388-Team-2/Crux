@@ -1,25 +1,32 @@
 package com.climb.companion.ui.session
 
 import android.content.Intent
-import com.climb.companion.R
-import com.climb.companion.data.AppDao
-import com.climb.companion.data.AppDatabase
-import com.climb.companion.data.entity.Attempts
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResultCallback
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.Companion.isPhotoPickerAvailable
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.climb.companion.R
+import com.climb.companion.data.AppDao
+import com.climb.companion.data.AppDatabase
+import com.climb.companion.data.entity.Attempts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
 
 class EditAttemptActivity : AppCompatActivity() {
 
@@ -100,7 +107,24 @@ class EditAttemptActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.video_gallery).setOnClickListener {
-            Toast.makeText(this, "Gallery picker is coming soon", Toast.LENGTH_SHORT).show()
+            lateinit var videoUI: Uri
+            if(!isPhotoPickerAvailable(this)) {
+                Toast.makeText(this, "Video Not Supported with Current API Version", Toast.LENGTH_SHORT).show()
+            }
+            else{
+                registerForActivityResult<PickVisualMediaRequest?, Uri?>(
+                    PickVisualMedia(),
+                    ActivityResultCallback { uri: Uri? ->
+                        if (uri != null) {
+                            Log.d("PhotoPicker", "Selected URI: " + uri)
+                            videoUI = uri
+                        } else {
+                            Log.d("PhotoPicker", "No media selected")
+                        }
+                    })
+
+            }
+
         }
 
         val openRecord = View.OnClickListener {

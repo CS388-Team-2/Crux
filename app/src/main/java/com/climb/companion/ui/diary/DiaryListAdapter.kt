@@ -38,7 +38,8 @@ class DiaryListAdapter(private val context: Context, private val logs: List<Diar
             dTime.text = formatShortDuration(log.totalTime)
             dAttempts.text = "${log.attemptCount} Attempts"
             dTops.text = "${log.topCount} Tops"
-            dDistance.text = "${log.totalDistance}m Climbed"
+            val distance = String.format("%.2f", log.totalDistance)
+            dDistance.text = "${distance}m Climbed"
             dBody.text = log.notes
         }
 

@@ -115,7 +115,8 @@ class DiaryEntryActivity : AppCompatActivity() {
         dAttempts.text = (dayData?.attemptCount ?: 0).toString()
         dTops.text = (dayData?.topCount ?: 0).toString()
         val distance = dayData?.totalDistance ?: 0.0
-        dDistance.text = "$distance m"
+        val distanceString = String.format("%.2f", distance)
+        dDistance.text = "$distanceString m"
     }
 
     private fun saveExisting(dao: AppDao, logId: Long) {

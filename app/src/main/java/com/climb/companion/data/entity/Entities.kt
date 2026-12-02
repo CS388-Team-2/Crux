@@ -115,17 +115,17 @@ data class Favorites(
 @Entity(tableName = "PhotoGallery",
     foreignKeys = [
         ForeignKey(
-            entity = ClimbLogs::class,
-            parentColumns = ["logId"],
-            childColumns = ["lId"],
+            entity = Attempts::class,
+            parentColumns = ["attemptId"],
+            childColumns = ["aId"],
             onDelete = ForeignKey.CASCADE
         )])
 data class PhotoGallery(
     @PrimaryKey(autoGenerate = true) val photoId: Long = 0,
     val imagePath: String,
 
-    @ColumnInfo(name="lId")
-    val logId:  Long
+    @ColumnInfo(name="aId")
+    val attemptId:  Long
 )
 
 data class DiaryListItem(

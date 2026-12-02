@@ -158,9 +158,9 @@ interface AppDao{
     @Insert
     suspend fun insertPhoto(photo: PhotoGallery)
 
-    @Query("Select * from PhotoGallery where lId = :id")
+    @Query("Select * from PhotoGallery where aId = :id")
     fun getPhotos(id: Long): Flow<List<PhotoGallery>>
 
-    @Query("SELECT imagePath FROM PhotoGallery WHERE lId = :id")
-    suspend fun getPhotoPaths(id: Long): List<String>
+    /*@Query("SELECT imagePath FROM PhotoGallery WHERE aId = :id")
+    suspend fun getPhotoPaths(id: Long): List<String>*/
 }
