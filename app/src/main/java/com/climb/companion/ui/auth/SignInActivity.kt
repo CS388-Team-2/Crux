@@ -36,14 +36,17 @@ class SignInActivity : AppCompatActivity() {
         val signInButton = findViewById<Button>(R.id.sign_in_button)
         val dao = AppDatabase.getInstance(this).appDao()
 
+        //Trims username, leaves password as is
         signInButton.setOnClickListener {
             val username = usernameInput.text.toString().trim()
             val password = passwordInput.text.toString()
 
+            //display toast if username or password is empty
             if (username.isEmpty() || password.isEmpty()) {
                 Toast.makeText(this, "Please enter a username and password", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+
 
             signInButton.isEnabled = false
             lifecycleScope.launch {
