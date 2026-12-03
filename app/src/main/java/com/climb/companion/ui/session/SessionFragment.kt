@@ -82,7 +82,11 @@ class SessionFragment : Fragment() {
 
         dao = AppDatabase.getInstance(requireContext()).appDao()
         userId = UserSession.userId(requireContext())
-        tracker = AttemptTracker(requireContext()) { height, seconds, path -> saveAutoAttempt(height, seconds, path) }
+        val trackerStatus = view.findViewById<TextView>(R.id.tracker_status)
+        tracker = AttemptTracker(
+            requireContext(),
+            onStatus = { text -> trackerStatus.text = text },
+        ) { height, seconds, path -> saveAutoAttempt(height, seconds, path) }
 
         startGroup = view.findViewById(R.id.start_group)
         sessionHeader = view.findViewById(R.id.session_header)
@@ -98,6 +102,8 @@ class SessionFragment : Fragment() {
 
         view.findViewById<View>(R.id.start_session).setOnClickListener { startSession() }
         view.findViewById<View>(R.id.end_session).setOnClickListener { endSession() }
+        // Learn the ground level again, for when the sensor seems off
+        view.findViewById<View>(R.id.rezero).setOnClickListener { tracker.recalibrate() }
         view.findViewById<View>(R.id.log_attempted).setOnClickListener { logAttempt("Attempted") }
         view.findViewById<View>(R.id.log_topped).setOnClickListener { logAttempt("Topped") }
 
