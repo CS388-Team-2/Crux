@@ -15,9 +15,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:icon="@drawable/crux_logo"
         android:label="@string/app_name"
-        android:roundIcon="@drawable/ic_launcher_round"
+        android:roundIcon="@drawable/crux_logo"
         android:supportsRtl="true"
         android:theme="@style/Theme.Crux">
         <activity
@@ -57,6 +57,12 @@
             android:name=".ui.diary.DiaryEntryActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.diary.DiaryAttemptsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.session.VideoPlayerActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

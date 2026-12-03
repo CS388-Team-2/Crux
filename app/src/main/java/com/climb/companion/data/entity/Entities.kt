@@ -86,6 +86,7 @@ data class Attempts(
     val maxHeight: Double = 0.0,          // meters, from the barometer
     val durationSeconds: Int = 0,
     val path: String? = null,             // points for the x y graph, like "0,0;0.1,0.5" (x meters, height meters)
+    val videoPath: String? = null
 )
 
 @Entity(
@@ -110,22 +111,6 @@ data class Favorites(
 
     @ColumnInfo(name = "userId")
     val uId: Long,
-)
-
-@Entity(tableName = "PhotoGallery",
-    foreignKeys = [
-        ForeignKey(
-            entity = ClimbLogs::class,
-            parentColumns = ["logId"],
-            childColumns = ["lId"],
-            onDelete = ForeignKey.CASCADE
-        )])
-data class PhotoGallery(
-    @PrimaryKey(autoGenerate = true) val photoId: Long = 0,
-    val imagePath: String,
-
-    @ColumnInfo(name="lId")
-    val logId:  Long
 )
 
 data class DiaryListItem(
