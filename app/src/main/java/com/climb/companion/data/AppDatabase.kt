@@ -34,7 +34,7 @@ abstract class AppDatabase : RoomDatabase(){
                 context.applicationContext,
                 AppDatabase::class.java, "app-db"
             )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_7)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigrationFrom(1, 2)
                 .build()
 
@@ -157,6 +157,14 @@ abstract class AppDatabase : RoomDatabase(){
                     """.trimIndent()
                 )
                 db.execSQL("DROP TABLE PhotoGallery_backup")
+            }
+        }
+
+        // Version 8 adds Attempts.videoPath and stops tracking PhotoGallery.
+        // The leftover PhotoGallery table is unused. Room only checks tables it still owns.
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Attempts ADD COLUMN videoPath TEXT")
             }
         }
     }
