@@ -10,7 +10,6 @@ import com.climb.companion.data.entity.DiaryDayLog
 import com.climb.companion.data.entity.DiaryListItem
 import com.climb.companion.data.entity.Favorites
 import com.climb.companion.data.entity.Login
-import com.climb.companion.data.entity.PhotoGallery
 import com.climb.companion.data.entity.Sessions
 import kotlinx.coroutines.flow.Flow
 
@@ -154,13 +153,7 @@ interface AppDao{
     @Query("Select * from Favorites WHERE userID = :id and Attempted = 0")
     fun getNotAttempted(id: Long): Flow<List<Favorites>>
 
-    //Photo Gallery
-    @Insert
-    suspend fun insertPhoto(photo: PhotoGallery)
+    @Query("UPDATE Attempts set videoPath = null WHERE attemptId = :id")
+    suspend fun removeVideo(id: Long)
 
-    @Query("Select * from PhotoGallery where aId = :id")
-    fun getPhotos(id: Long): Flow<List<PhotoGallery>>
-
-    /*@Query("SELECT imagePath FROM PhotoGallery WHERE aId = :id")
-    suspend fun getPhotoPaths(id: Long): List<String>*/
 }

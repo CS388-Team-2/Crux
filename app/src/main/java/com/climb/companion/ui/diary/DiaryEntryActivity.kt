@@ -75,7 +75,7 @@ class DiaryEntryActivity : PlaceholderActivity() {
                         minutes = (dayData.totalTime%3600000)/60000
                         attempts = dayData.attemptCount
                         tops = dayData.topCount
-                        distance = "%.2f m".format(dayData.totalDistance)
+                        distance = "%.1f m".format(dayData.totalDistance)
                     }
 
                     val minutesString = minutes.toString().padStart(2, '0');
