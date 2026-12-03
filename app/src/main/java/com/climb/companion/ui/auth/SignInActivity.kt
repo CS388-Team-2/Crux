@@ -47,16 +47,21 @@ class SignInActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-
+            //disables sign-in button to stop a second look up
             signInButton.isEnabled = false
+
+            //starts coroutine
             lifecycleScope.launch {
-                val matches = withContext(Dispatchers.IO) {
+                val matches = withContext(Dispatchers.IO) { //moves DB work to IO thread
                     dao.getLogin(username).firstOrNull { it.Password == password }
                 }
+
+                //enables sign in button again
                 signInButton.isEnabled = true
                 if (matches == null) {
                     Toast.makeText(this@SignInActivity, "Invalid username or password", Toast.LENGTH_SHORT).show()
                 } else {
+                    //Sends app information about who is signed in
                     UserSession.save(this@SignInActivity, matches.uId, matches.Username)
                     openNext(matches.uId, matches.Username)
                 }
@@ -64,15 +69,21 @@ class SignInActivity : AppCompatActivity() {
         }
     }
 
+    //If permissions have been chosen, send intent to main activity
+    //else send intent to permissions activity.
     private fun openNext(userId: Long, username: String) {
         val intent = if (PermissionChoices.hasChoice(this)) {
             Intent(this, MainActivity::class.java)
         } else {
             Intent(this, PermissionsActivity::class.java)
         }
+
+        //pass through username and userID, start activity
         intent.putExtra("username", username)
         intent.putExtra("userId", userId)
         startActivity(intent)
+
+        //Take of sign-in screen from the back stack. Back doesn't return to sign in screen.
         finish()
     }
 }

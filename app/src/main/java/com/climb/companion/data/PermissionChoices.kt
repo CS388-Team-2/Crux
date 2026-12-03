@@ -8,6 +8,7 @@ object PermissionChoices {
     private const val ALLOWED = "allowed"
     private const val SKIPPED = "skipped"
 
+    //checks if there has been any choices made
     fun hasChoice(context: Context): Boolean = choice(context) != null
 
     fun allowed(context: Context): Boolean = choice(context) == ALLOWED

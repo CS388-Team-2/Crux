@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
@@ -22,8 +21,10 @@ import com.climb.companion.data.UserSession
 
 class PermissionsActivity : AppCompatActivity() {
 
+    //lazy means it reads the extra the first time and then saves and reuses it
     private val fromProfile by lazy { intent.getBooleanExtra(EXTRA_FROM_PROFILE, false) }
 
+    //registers systems permission dialog ahead of time
     private val requestPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -42,6 +43,7 @@ class PermissionsActivity : AppCompatActivity() {
             insets
         }
 
+        //continue button compiles list of permissions the phone still needs
         findViewById<Button>(R.id.continue_button).setOnClickListener {
             val missing = permissions().filter { !granted(it) }
             if (missing.isEmpty()) {
@@ -52,14 +54,19 @@ class PermissionsActivity : AppCompatActivity() {
                 requestPermissions.launch(missing.toTypedArray())
             }
         }
+
         val notNow = findViewById<Button>(R.id.not_now_button)
+        //if you are accessing this page through the profile page, you get done button
+        //done takes you back to the page and takes this page off back stack
         if (fromProfile) {
             notNow.text = "Done"
             notNow.setOnClickListener { finish() }
+            //Open Settings button becomes visible.
             findViewById<Button>(R.id.settings_button).apply {
                 visibility = android.view.View.VISIBLE
                 setOnClickListener { openSettings() }
             }
+            //if it is being access from create account or sign-in
         } else {
             notNow.setOnClickListener {
                 PermissionChoices.saveSkipped(this)
@@ -74,42 +81,30 @@ class PermissionsActivity : AppCompatActivity() {
         refreshStatus()
     }
 
+    //Refreshes text for permissions when they are changed
     private fun refreshStatus() {
         findViewById<TextView>(R.id.location_status).text = status(
             granted(Manifest.permission.ACCESS_FINE_LOCATION) ||
                 granted(Manifest.permission.ACCESS_COARSE_LOCATION),
         )
         findViewById<TextView>(R.id.camera_status).text = status(granted(Manifest.permission.CAMERA))
-        findViewById<TextView>(R.id.motion_status).text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            status(granted(Manifest.permission.ACTIVITY_RECOGNITION))
-        } else {
-            "Not needed on this phone"
-        }
-        findViewById<TextView>(R.id.notification_status).text =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                status(granted(Manifest.permission.POST_NOTIFICATIONS))
-            } else {
-                "Not needed on this phone"
-            }
     }
 
+    //String to use as the status for the permission
     private fun status(allowed: Boolean): String = if (allowed) "Allowed" else "Not allowed"
 
+    //Checks if permission is granted
     private fun granted(permission: String): Boolean =
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun permissions(): List<String> = buildList {
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
-        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        add(Manifest.permission.CAMERA)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            add(Manifest.permission.ACTIVITY_RECOGNITION)
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
+    //List of permissions
+    private fun permissions(): List<String> = listOf(
+        Manifest.permission.ACCESS_FINE_LOCATION,
+        Manifest.permission.ACCESS_COARSE_LOCATION,
+        Manifest.permission.CAMERA,
+    )
 
+    //Intent to open settings
     private fun openSettings() {
         startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -117,6 +112,7 @@ class PermissionsActivity : AppCompatActivity() {
         )
     }
 
+    //goes to main activity and takes this activity off the back stack
     private fun openMain() {
         val intent = Intent(this, MainActivity::class.java)
         intent.putExtra("username", getIntent().getStringExtra("username"))

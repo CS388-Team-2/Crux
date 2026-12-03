@@ -45,38 +45,42 @@ class ChangePasswordActivity : AppCompatActivity() {
             }
 
             val userId = UserSession.userId(this)
+            //In case the user gets signed out mid-session
             if (userId <= 0L) {
                 Toast.makeText(this, "Not signed in", Toast.LENGTH_SHORT).show()
                 finish()
                 return@setOnClickListener
             }
 
+            //disable save button and start coroutine
             saveButton.isEnabled = false
             lifecycleScope.launch {
-                val result = withContext(Dispatchers.IO) {
+                val result = withContext(Dispatchers.IO) { //move DB work to IO thread
                     val login = dao.getLoginById(userId)
-                    when {
-                        login == null -> "missing"
-                        login.Password != currentPassword -> "wrong"
-                        else -> {
-                            dao.updatePassword(userId, newPassword)
-                            "ok"
-                        }
+                    if (login == null) {
+                        "missing"
+                    } else if (login.Password != currentPassword) {
+                        "wrong"
+                    } else {
+                        dao.updatePassword(userId, newPassword)
+                        "ok"
                     }
                 }
                 saveButton.isEnabled = true
-                when (result) {
-                    "wrong" -> Toast.makeText(
+                if (result == "wrong") {
+                    Toast.makeText(
                         this@ChangePasswordActivity,
                         "Current password is incorrect",
                         Toast.LENGTH_SHORT,
                     ).show()
-                    "missing" -> Toast.makeText(
+                } else if (result == "missing") {
+                    Toast.makeText(
                         this@ChangePasswordActivity,
                         "Could not change password",
                         Toast.LENGTH_SHORT,
                     ).show()
-                    else -> finish()
+                } else {
+                    finish()
                 }
             }
         }

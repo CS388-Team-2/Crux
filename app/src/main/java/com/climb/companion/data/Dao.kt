@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AppDao{
+
+
     // Logins
     @Insert
     suspend fun insertLogin(user: Login)
@@ -34,6 +36,7 @@ interface AppDao{
 
     @Query("DELETE FROM Login WHERE uId = :id")
     suspend fun deleteLogin(id: Long)
+
 
     //Climb logs
     @Insert
@@ -97,6 +100,8 @@ interface AppDao{
     )
     suspend fun getDailyStatsForDate(userId: Long, date: String): DiaryDayLog?
 
+
+
     //Sessions
     @Insert
     suspend fun insertSession(session: Sessions): Long
@@ -107,6 +112,7 @@ interface AppDao{
     @Query("Select * From Sessions where userId = :id and endTime is null")
     fun getRunningSession(id: Long): Flow<List<Sessions>>
 
+
     // End session
     @Query("UPDATE Sessions SET endTime = :endTime WHERE sessionId = :sessionId")
     suspend fun endSession(sessionId: Long, endTime: String)
@@ -114,13 +120,16 @@ interface AppDao{
     @Update
     suspend fun updateSession(session: Sessions)
 
+
     //Attempts
     @Insert
     suspend fun insertAttempt(attempt: Attempts)
 
+
     // All attempts in one session, newest first
     @Query("SELECT * FROM Attempts WHERE sId = :id ORDER BY attemptId DESC")
     fun getAttempt(id: Long): Flow<List<Attempts>>
+
 
     // One attempt by its own id (for Edit Attempt)
     @Query("SELECT * FROM Attempts WHERE attemptId = :id")
@@ -131,6 +140,7 @@ interface AppDao{
 
     @Query("Delete from Attempts where attemptId = :id")
     suspend fun deleteAttempt(id: Long)
+
 
     //Favorites
     @Insert
@@ -150,6 +160,7 @@ interface AppDao{
 
     @Query("Select * from Favorites WHERE userID = :id and Attempted = 0")
     fun getNotAttempted(id: Long): Flow<List<Favorites>>
+
 
     //Photo Gallery
     @Insert
