@@ -10,12 +10,11 @@ import com.climb.companion.data.entity.Attempts
 import com.climb.companion.data.entity.ClimbLogs
 import com.climb.companion.data.entity.Favorites
 import com.climb.companion.data.entity.Login
-import com.climb.companion.data.entity.PhotoGallery
 import com.climb.companion.data.entity.Sessions
 
 @Database(
-    entities = [Login::class, ClimbLogs::class, Favorites::class, PhotoGallery::class, Sessions::class, Attempts::class],
-    version = 7
+    entities = [Login::class, ClimbLogs::class, Favorites::class, Sessions::class, Attempts::class],
+    version = 8
 )
 abstract class AppDatabase : RoomDatabase(){
     abstract fun appDao(): AppDao
@@ -35,7 +34,7 @@ abstract class AppDatabase : RoomDatabase(){
                 context.applicationContext,
                 AppDatabase::class.java, "app-db"
             )
-                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_7)
+                .addMigrations(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigrationFrom(1, 2)
                 .build()
 
@@ -158,6 +157,14 @@ abstract class AppDatabase : RoomDatabase(){
                     """.trimIndent()
                 )
                 db.execSQL("DROP TABLE PhotoGallery_backup")
+            }
+        }
+
+        // Version 8 adds Attempts.videoPath and stops tracking PhotoGallery.
+        // The leftover PhotoGallery table is unused. Room only checks tables it still owns.
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE Attempts ADD COLUMN videoPath TEXT")
             }
         }
     }
