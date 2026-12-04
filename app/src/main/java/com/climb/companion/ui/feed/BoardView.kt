@@ -13,6 +13,7 @@ import com.climb.companion.data.nearestBoardHole
 import com.climb.companion.data.parseKilterFrames
 import kotlin.math.min
 
+// Draws a Kilter board: gray holes, and holds outlined by role
 class BoardView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -46,6 +47,7 @@ class BoardView @JvmOverloads constructor(
         style = Paint.Style.STROKE
     }
 
+    // Reads a climb's frames and picks the hole set most of its holds belong to
     fun show(layout: BoardLayout, frames: String) {
         val marks = parseKilterFrames(frames)
         val setId = marks
@@ -82,12 +84,14 @@ class BoardView @JvmOverloads constructor(
         invalidate()
     }
 
+    // Removes the board so a recycled card does not keep the last climb
     fun clear() {
         holes.clear()
         holds.clear()
         invalidate()
     }
 
+    // Scales the hole grid to the view. Board Y grows upward, so mapY flips it
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (holes.isEmpty() || width == 0 || height == 0) return
@@ -120,6 +124,7 @@ class BoardView @JvmOverloads constructor(
         }
     }
 
+    // A dashed ring, used for foot holds
     private fun drawDashedCircle(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
         val oval = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         var start = 0f
@@ -129,12 +134,15 @@ class BoardView @JvmOverloads constructor(
         }
     }
 
+    // Board X to a pixel, left to right
     private fun mapX(x: Int, pad: Float, extra: Float, scale: Float): Float =
         pad + extra + (x - minX) * scale
 
+    // Board Y to a pixel. Subtracting from the height puts larger Y toward the top
     private fun mapY(y: Int, pad: Float, extra: Float, scale: Float): Float =
         height - pad - extra - (y - minY) * scale
 
+    // The usual space between holes, used to size the dots
     private fun typicalGap(): Float {
         val xs = holes.map { it.x }.distinct().sorted()
         var gap = Int.MAX_VALUE

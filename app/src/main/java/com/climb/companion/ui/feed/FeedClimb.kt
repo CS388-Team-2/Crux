@@ -1,5 +1,6 @@
 package com.climb.companion.ui.feed
 
+// One card in the feed. Outdoor cards use photoUrl. Indoor cards use frames
 data class FeedClimb(
     val uuid: String,
     val name: String,

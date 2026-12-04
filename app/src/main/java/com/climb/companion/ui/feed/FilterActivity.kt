@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// The indoor filter screen. Saving the filter closes this screen and reloads the feed
 class FilterActivity : AppCompatActivity() {
 
     private lateinit var gradeLabel: TextView
@@ -36,6 +37,7 @@ class FilterActivity : AppCompatActivity() {
     private var savedIds: Set<String> = emptySet()
     private var countJob: Job? = null
 
+    // Fills the controls from the saved filter and updates the match count as they change
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -71,6 +73,7 @@ class FilterActivity : AppCompatActivity() {
             finish()
         }
 
+        // Saved climb ids are needed before "hide saved" can change the count
         lifecycleScope.launch {
             val appContext = applicationContext
             val userId = UserSession.userId(appContext)
@@ -89,6 +92,7 @@ class FilterActivity : AppCompatActivity() {
         }
     }
 
+    // Puts the saved filter into the controls
     private fun showCurrent(filter: FeedFilter) {
         val low = minOf(filter.minGrade, filter.maxGrade).coerceIn(0, 9)
         val high = maxOf(filter.minGrade, filter.maxGrade).coerceIn(0, 9)
@@ -119,6 +123,7 @@ class FilterActivity : AppCompatActivity() {
         hideSavedSwitch.isChecked = filter.hideSaved
     }
 
+    // Reads the controls back into a filter
     private fun readFilter(): FeedFilter {
         val values = gradeSlider.values
         val low = values.getOrNull(0)?.toInt() ?: 0
@@ -150,6 +155,7 @@ class FilterActivity : AppCompatActivity() {
         )
     }
 
+    // Asks kilter.db how many climbs match and puts that number on the button
     private fun refreshCount() {
         val filter = readFilter()
         val values = gradeSlider.values
@@ -157,6 +163,7 @@ class FilterActivity : AppCompatActivity() {
             values.getOrNull(0)?.toInt() ?: filter.minGrade,
             values.getOrNull(1)?.toInt() ?: filter.maxGrade,
         )
+        // Drop the previous count so a fast drag does not apply an older result
         countJob?.cancel()
         countJob = lifecycleScope.launch {
             val count = try {
@@ -187,6 +194,7 @@ class FilterActivity : AppCompatActivity() {
         }
     }
 
+    // The "V3 – V7" text above the grade slider
     private fun gradeLabel(low: Int, high: Int): String {
         val start = minOf(low, high)
         val end = maxOf(low, high)

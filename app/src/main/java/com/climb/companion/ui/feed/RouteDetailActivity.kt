@@ -22,11 +22,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+// Shows one indoor climb: grade, angle, log count, setter, and the board
 class RouteDetailActivity : AppCompatActivity() {
 
     private var climb: KilterClimb? = null
     private var saveInFlight = false
 
+    // Reads the climb id and angle from the intent, then loads that climb
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -91,12 +93,15 @@ class RouteDetailActivity : AppCompatActivity() {
         }
     }
 
+    // Switches the button between Save and Saved
     private fun showSaved(saved: Boolean) {
         findViewById<MaterialButton>(R.id.save_button).text = if (saved) "Saved" else "Save"
     }
 
+    // Saves or unsaves this climb in the Favorites table
     private fun toggleSave() {
         val found = climb ?: return
+        // Ignore a second tap while the first save is still running
         if (saveInFlight) return
         saveInFlight = true
         val appContext = applicationContext
