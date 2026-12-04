@@ -71,8 +71,8 @@ class DiaryEntryActivity : PlaceholderActivity() {
                     var tops = 0
                     var distance = "0 m"
                     if (dayData != null){
-                        hours = dayData.totalTime/3600000
-                        minutes = (dayData.totalTime%3600000)/60000
+                        hours = dayData.totalTime/3600
+                        minutes = (dayData.totalTime%3600)/60
                         attempts = dayData.attemptCount
                         tops = dayData.topCount
                         distance = "%.1f m".format(dayData.totalDistance)
