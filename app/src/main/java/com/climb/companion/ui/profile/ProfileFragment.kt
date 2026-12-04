@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -40,32 +39,19 @@ class ProfileFragment : Fragment() {
         return inflater.inflate(R.layout.fragment_profile, container, false)
     }
 
+    //Only attaches listeners, does not load the account yet
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        val firstInput = view.findViewById<EditText>(R.id.profile_first_name_input)
-        val lastInput = view.findViewById<EditText>(R.id.profile_last_name_input)
+
+        //First / Last name edit buttons
         view.findViewById<ImageButton>(R.id.profile_first_name_edit).setOnClickListener {
             if (editingFirst) saveName(first = true) else beginEdit(first = true)
         }
         view.findViewById<ImageButton>(R.id.profile_last_name_edit).setOnClickListener {
             if (editingLast) saveName(first = false) else beginEdit(first = false)
         }
-        firstInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE && editingFirst) {
-                saveName(first = true)
-                true
-            } else {
-                false
-            }
-        }
-        lastInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE && editingLast) {
-                saveName(first = false)
-                true
-            } else {
-                false
-            }
-        }
+
+        //Password and permissions buttons
         view.findViewById<TextView>(R.id.profile_change_password).setOnClickListener {
             startActivity(Intent(requireContext(), ChangePasswordActivity::class.java))
         }
@@ -75,6 +61,8 @@ class ProfileFragment : Fragment() {
                     .putExtra(PermissionsActivity.EXTRA_FROM_PROFILE, true)
             )
         }
+
+        //Sign out and delete account buttons
         view.findViewById<Button>(R.id.profile_sign_out).setOnClickListener {
             leaveToWelcome()
         }
@@ -83,6 +71,8 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    //This is where the account gets loaded
+    //Happens when user clicks on profile tab or comes back from change password/permissions
     override fun onResume() {
         super.onResume()
         editingFirst = false
@@ -105,6 +95,7 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    //In case user is signed out and gets to the profile tab
     private fun showSignedOut() {
         val view = view ?: return
         login = null
@@ -112,6 +103,7 @@ class ProfileFragment : Fragment() {
         view.findViewById<View>(R.id.profile_account).visibility = View.GONE
     }
 
+    //Makes profile visible and sets greeting, username, and name
     private fun showAccount(account: Login) {
         val view = view ?: return
         view.findViewById<View>(R.id.profile_account).visibility = View.VISIBLE
@@ -121,11 +113,16 @@ class ProfileFragment : Fragment() {
         showNameAsText(first = false, value = account.LastName)
     }
 
+    //Shows greeting. First name if given, username if not.
     private fun greeting(account: Login): String {
-        val name = account.FirstName.ifBlank { account.Username }
+        var name = account.FirstName
+        if (name.isBlank()) {
+            name = account.Username
+        }
         return "Hi, $name"
     }
 
+    //Starts editing process for first/last name
     private fun beginEdit(first: Boolean) {
         val account = login ?: return
         val view = view ?: return
@@ -133,6 +130,9 @@ class ProfileFragment : Fragment() {
         val text = view.findViewById<TextView>(if (first) R.id.profile_first_name else R.id.profile_last_name)
         val input = view.findViewById<EditText>(if (first) R.id.profile_first_name_input else R.id.profile_last_name_input)
         val edit = view.findViewById<ImageButton>(if (first) R.id.profile_first_name_edit else R.id.profile_last_name_edit)
+
+        //Make text invisible and not interactable
+        //Make input field and check icon visible.
         if (first) editingFirst = true else editingLast = true
         input.setText(value)
         text.visibility = View.GONE
@@ -143,27 +143,43 @@ class ProfileFragment : Fragment() {
         input.setSelection(input.text.length)
     }
 
+    //Shows name as text rather than input
     private fun showNameAsText(first: Boolean, value: String) {
         val view = view ?: return
+
+        //boolean first allows these values to be determined as first or last name
         val text = view.findViewById<TextView>(if (first) R.id.profile_first_name else R.id.profile_last_name)
         val input = view.findViewById<EditText>(if (first) R.id.profile_first_name_input else R.id.profile_last_name_input)
         val edit = view.findViewById<ImageButton>(if (first) R.id.profile_first_name_edit else R.id.profile_last_name_edit)
+
+        //sets the text and makes input filed invisible and not interactable
         text.text = value
         text.visibility = View.VISIBLE
         input.visibility = View.GONE
+
+        //Set edit icon
         edit.setImageResource(R.drawable.ic_edit)
         edit.contentDescription = if (first) "Edit first name" else "Edit last name"
         edit.isEnabled = true
     }
 
+    //
     private fun saveName(first: Boolean) {
         val account = login ?: return
         val view = view ?: return
+
+        //Get inputted values and edit pencil icon
         val input = view.findViewById<EditText>(if (first) R.id.profile_first_name_input else R.id.profile_last_name_input)
         val edit = view.findViewById<ImageButton>(if (first) R.id.profile_first_name_edit else R.id.profile_last_name_edit)
+
+        //Format new name values
         val updatedFirst = if (first) input.text.toString().trim() else account.FirstName
         val updatedLast = if (first) account.LastName else input.text.toString().trim()
+
+        //disable editing
         edit.isEnabled = false
+
+        //start coroutine to update names in an IO thread
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -184,11 +200,13 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    //Used to hide keyboard after saving name
     private fun hideKeyboard(focused: View) {
         val imm = ContextCompat.getSystemService(requireContext(), InputMethodManager::class.java)
         imm?.hideSoftInputFromWindow(focused.windowToken, 0)
     }
 
+    //Delete account alert box
     private fun confirmDelete() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Delete account?")
@@ -198,6 +216,7 @@ class ProfileFragment : Fragment() {
             .show()
     }
 
+    //Send information to dao to run query and return to welcome screen
     private fun deleteAccount() {
         val userId = UserSession.userId(requireContext())
         if (userId <= 0L) {
@@ -212,6 +231,7 @@ class ProfileFragment : Fragment() {
         }
     }
 
+    //clears user session and goes back to welcome screen
     private fun leaveToWelcome() {
         UserSession.clear(requireContext())
         startActivity(

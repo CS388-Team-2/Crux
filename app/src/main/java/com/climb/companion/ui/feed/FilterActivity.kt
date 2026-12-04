@@ -94,23 +94,28 @@ class FilterActivity : AppCompatActivity() {
         val high = maxOf(filter.minGrade, filter.maxGrade).coerceIn(0, 9)
         gradeSlider.values = listOf(low.toFloat(), high.toFloat())
         gradeLabel.text = gradeLabel(low, high)
-        angleToggle.check(
-            when (filter.angle) {
-                20 -> R.id.angle_20
-                30 -> R.id.angle_30
-                50 -> R.id.angle_50
-                null -> R.id.angle_any
-                else -> R.id.angle_40
-            }
-        )
-        popularityGroup.check(
-            when (filter.popularity) {
-                FeedFilter.LEAST_CLIMBED -> R.id.popularity_least
-                FeedFilter.TOP_CLIMBED -> R.id.popularity_top
-                FeedFilter.NEWEST -> R.id.popularity_newest
-                else -> R.id.popularity_most
-            }
-        )
+        val angleId = if (filter.angle == 20) {
+            R.id.angle_20
+        } else if (filter.angle == 30) {
+            R.id.angle_30
+        } else if (filter.angle == 50) {
+            R.id.angle_50
+        } else if (filter.angle == null) {
+            R.id.angle_any
+        } else {
+            R.id.angle_40
+        }
+        angleToggle.check(angleId)
+        val popularityId = if (filter.popularity == FeedFilter.LEAST_CLIMBED) {
+            R.id.popularity_least
+        } else if (filter.popularity == FeedFilter.TOP_CLIMBED) {
+            R.id.popularity_top
+        } else if (filter.popularity == FeedFilter.NEWEST) {
+            R.id.popularity_newest
+        } else {
+            R.id.popularity_most
+        }
+        popularityGroup.check(popularityId)
         hideSavedSwitch.isChecked = filter.hideSaved
     }
 
@@ -121,18 +126,25 @@ class FilterActivity : AppCompatActivity() {
         return FeedFilter(
             minGrade = minOf(low, high),
             maxGrade = maxOf(low, high),
-            angle = when (angleToggle.checkedButtonId) {
-                R.id.angle_20 -> 20
-                R.id.angle_30 -> 30
-                R.id.angle_50 -> 50
-                R.id.angle_any -> null
-                else -> 40
+            angle = if (angleToggle.checkedButtonId == R.id.angle_20) {
+                20
+            } else if (angleToggle.checkedButtonId == R.id.angle_30) {
+                30
+            } else if (angleToggle.checkedButtonId == R.id.angle_50) {
+                50
+            } else if (angleToggle.checkedButtonId == R.id.angle_any) {
+                null
+            } else {
+                40
             },
-            popularity = when (popularityGroup.checkedRadioButtonId) {
-                R.id.popularity_least -> FeedFilter.LEAST_CLIMBED
-                R.id.popularity_top -> FeedFilter.TOP_CLIMBED
-                R.id.popularity_newest -> FeedFilter.NEWEST
-                else -> FeedFilter.MOST_CLIMBED
+            popularity = if (popularityGroup.checkedRadioButtonId == R.id.popularity_least) {
+                FeedFilter.LEAST_CLIMBED
+            } else if (popularityGroup.checkedRadioButtonId == R.id.popularity_top) {
+                FeedFilter.TOP_CLIMBED
+            } else if (popularityGroup.checkedRadioButtonId == R.id.popularity_newest) {
+                FeedFilter.NEWEST
+            } else {
+                FeedFilter.MOST_CLIMBED
             },
             hideSaved = hideSavedSwitch.isChecked,
         )
@@ -165,10 +177,12 @@ class FilterActivity : AppCompatActivity() {
                 if (!isFinishing) showButton.text = "Show climbs"
                 return@launch
             }
-            showButton.text = when (count) {
-                0 -> "No climbs match"
-                1 -> "Show 1 climb"
-                else -> "Show $count climbs"
+            showButton.text = if (count == 0) {
+                "No climbs match"
+            } else if (count == 1) {
+                "Show 1 climb"
+            } else {
+                "Show $count climbs"
             }
         }
     }

@@ -12,6 +12,7 @@ import coil.load
 import com.climb.companion.data.BoardLayout
 import com.google.android.material.button.MaterialButton
 
+// Shows the feed cards and updates them as more climbs load
 class FeedClimbAdapter(
     climbs: List<FeedClimb>,
     savedUuids: Set<String>,
@@ -23,6 +24,7 @@ class FeedClimbAdapter(
     private val climbs = climbs.toMutableList()
     private val savedUuids = savedUuids.toMutableSet()
 
+    // Switches one card between Save and Saved
     fun setSaved(uuid: String, saved: Boolean) {
         val changed = if (saved) savedUuids.add(uuid) else savedUuids.remove(uuid)
         if (!changed) return
@@ -30,6 +32,7 @@ class FeedClimbAdapter(
         if (index >= 0) notifyItemChanged(index)
     }
 
+    // Adds the next page of cards without rebuilding the list
     fun append(more: List<FeedClimb>) {
         if (more.isEmpty()) return
         val start = climbs.size
@@ -37,6 +40,7 @@ class FeedClimbAdapter(
         notifyItemRangeInserted(start, more.size)
     }
 
+    // The views on one climb card
     class ClimbViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val photo: ImageView = itemView.findViewById(R.id.climb_photo)
         val boardView: BoardView = itemView.findViewById(R.id.board_view)
@@ -48,6 +52,7 @@ class FeedClimbAdapter(
         val detailsButton: MaterialButton = itemView.findViewById(R.id.details_button)
     }
 
+    // Creates one full-screen card
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ClimbViewHolder {
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_feed_climb, parent, false)
@@ -58,6 +63,7 @@ class FeedClimbAdapter(
         return ClimbViewHolder(view)
     }
 
+    // Fills one card. Outdoor cards show a photo. Indoor cards show the board.
     override fun onBindViewHolder(holder: ClimbViewHolder, position: Int) {
         val climb = climbs[position]
         holder.nameText.text = climb.name
@@ -95,5 +101,6 @@ class FeedClimbAdapter(
         }
     }
 
+    // Number of cards currently in the list
     override fun getItemCount(): Int = climbs.size
 }

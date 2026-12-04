@@ -33,7 +33,7 @@ class FeedFragment : Fragment() {
     private val savedIds = mutableSetOf<String>()
     private val outdoorCards = mutableListOf<FeedClimb>()
     private val indoorCards = mutableListOf<FeedClimb>()
-    private var indoorOffset = 0
+    private var indoorOffset = 0 //used to keep track of climbs in a page of kilter climbs
     private var indoorHasMore = true
     private var indoorLoading = false
     private var indoorFilterKey = ""
@@ -47,6 +47,7 @@ class FeedFragment : Fragment() {
     private var loadGeneration = 0
     private var outdoorSession: OutdoorFeedSession? = null
 
+    // Reloads the indoor feed when the filter screen closes with a saved filter
     private val filterLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -63,6 +64,7 @@ class FeedFragment : Fragment() {
         return inflater.inflate(R.layout.fragment_feed, container, false)
     }
 
+    // Creates a filter button, indoor/outdoor toggle button, climb list, and empty state message
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -72,6 +74,9 @@ class FeedFragment : Fragment() {
 
         val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.feed_mode_toggle)
         modeToggle = toggle
+
+        //uses preferences file to check if outdoor is selected, indoor by default
+        //sets the toggle to outdoor if it is, indoor if it is not
         val startOutdoor = FeedModeStore.isOutdoor(requireContext())
         toggle.check(if (startOutdoor) R.id.outdoor_button else R.id.indoor_button)
         toggle.addOnButtonCheckedListener { _, checkedId, isChecked ->
@@ -87,7 +92,7 @@ class FeedFragment : Fragment() {
         val list = view.findViewById<RecyclerView>(R.id.feed_list)
         feedList = list
         list.layoutManager = LinearLayoutManager(requireContext())
-        PagerSnapHelper().attachToRecyclerView(list)
+        PagerSnapHelper().attachToRecyclerView(list) //snaps to climbs when scrolling
         list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 if (outdoorMode) maybeLoadMoreOutdoor() else maybeLoadMoreIndoor()
@@ -98,6 +103,7 @@ class FeedFragment : Fragment() {
         if (outdoorMode) showOutdoor() else showIndoor()
     }
 
+    // Toggle mode
     private fun showMode(outdoor: Boolean) {
         outdoorMode = outdoor
         val toggle = modeToggle ?: return
@@ -107,7 +113,9 @@ class FeedFragment : Fragment() {
         }
     }
 
+    //Shows outdoor feed page
     private fun showOutdoor() {
+        //Hides message saying no outdoor climbs to show
         feedEmpty?.visibility = View.GONE
         if (outdoorCards.isNotEmpty()) {
             installOutdoorAdapter()
@@ -117,6 +125,7 @@ class FeedFragment : Fragment() {
         loadOutdoor(reset = true)
     }
 
+    //Shows the indoor list again, or reloads it when the filter changed
     private fun showIndoor() {
         val appContext = requireContext().applicationContext
         val key = filterKey(appContext)
@@ -130,8 +139,13 @@ class FeedFragment : Fragment() {
         loadIndoor(reset = true)
     }
 
+    // Loads one page of indoor climbs from kilter.db
+    // generations helps keep track of order of loaded climbs to prevent overwriting
     private fun loadIndoor(reset: Boolean) {
+        // bails if a page is not being reset, has more climbs, or is loading already
         if (!reset && (indoorLoading || !indoorHasMore)) return
+
+        // reset everything after filter change or reload of kilter climbs
         val list = feedList ?: return
         if (reset) {
             indoorCards.clear()
@@ -141,17 +155,24 @@ class FeedFragment : Fragment() {
             list.adapter = null
             feedEmpty?.visibility = View.GONE
         }
-        indoorLoading = true
+        indoorLoading = true //set to loading in case another loadIndoor call is made
+
+        // An older load ignores its result once a newer load has started
         val generation = ++loadGeneration
         outdoorLoading = false
         val offset = indoorOffset
+
+        // starts coroutine to query board/page data and load
         viewLifecycleOwner.lifecycleScope.launch {
             val appContext = requireContext().applicationContext
             try {
+                //Grabs IDs of saved climbs and filters from preference file
                 val favoriteIds = loadSavedIds(appContext)
                 val filter = FeedFilterStore.load(appContext)
                 val loaded = withContext(Dispatchers.IO) {
+                    // reads the hole positions once and reuses them
                     val board = indoorBoard ?: KilterCatalog.board(appContext)
+                    //runs climb query
                     val page = KilterCatalog.page(
                         context = appContext,
                         minGrade = filter.minGrade,
@@ -162,49 +183,62 @@ class FeedFragment : Fragment() {
                         savedIds = favoriteIds,
                         offset = offset,
                     )
+                    //packages board and page results into a pair to reference later in main thread
+                    //board is loaded.first, page is loaded.second
                     board to page
                 }
+                // Drop this result if the screen is gone or a newer load started
                 if (!isAdded || generation != loadGeneration) return@launch
-                indoorBoard = loaded.first
+
+                indoorBoard = loaded.first // keeps hole layout for the adapter
                 val page = loaded.second
                 savedIds.clear()
-                savedIds.addAll(favoriteIds)
+                savedIds.addAll(favoriteIds) // cleared then saved to match the DB
                 val more = page.climbs.map { it.toFeedClimb() }
                 val wasEmpty = indoorCards.isEmpty()
                 indoorCards.addAll(more)
-                indoorOffset += page.climbs.size
+                indoorOffset += page.climbs.size //moves forward however many climbs came back
                 indoorHasMore = page.hasMore
                 if (outdoorMode) return@launch
+                //occurs on a first load from it being the first page or a reset
                 if (wasEmpty || list.adapter == null) {
                     installIndoorAdapter()
                 } else {
-                    feedAdapter?.append(more)
+                    feedAdapter?.append(more) //later pages call append
                 }
                 feedEmpty?.text = "No climbs match these filters."
                 feedEmpty?.visibility = if (indoorCards.isEmpty()) View.VISIBLE else View.GONE
-                list.post { maybeLoadMoreIndoor() }
-            } catch (e: CancellationException) {
+                list.post { maybeLoadMoreIndoor() } //load more climbs if needed
+            } catch (e: CancellationException) { //leaving tab cancels coroutine
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Exception) { //any other issue throws this exception
                 if (isAdded && !outdoorMode && indoorCards.isEmpty()) {
                     Toast.makeText(requireContext(), "Could not load climbs", Toast.LENGTH_SHORT).show()
                 }
             } finally {
+                //indoor loading is done and can be set to false
                 if (generation == loadGeneration) indoorLoading = false
             }
         }
     }
 
+    // Loads the next indoor page once the user is near the last card
     private fun maybeLoadMoreIndoor() {
         if (outdoorMode || indoorLoading || !indoorHasMore) return
         val list = feedList ?: return
-        val layoutManager = list.layoutManager as? LinearLayoutManager ?: return
+        val layoutManager = list.layoutManager as? LinearLayoutManager ?: return //positions the cards
+
+        // if the list is empty, make count 0 and return
         val count = list.adapter?.itemCount ?: 0
         if (count == 0) return
+
+        //If the list isn't empty, load more climbs if you are at the second to last climb
         val last = layoutManager.findLastVisibleItemPosition()
         if (last >= count - 2) loadIndoor(reset = false)
     }
 
+    // Puts the indoor cards into the list
+    // Reuses adapter for each climb
     private fun installIndoorAdapter() {
         val list = feedList ?: return
         val adapter = FeedClimbAdapter(
@@ -218,12 +252,14 @@ class FeedFragment : Fragment() {
         list.adapter = adapter
     }
 
+    // Loads one batch of outdoor climbs from OpenBeta
     private fun loadOutdoor(reset: Boolean) {
-        if (!reset && outdoorLoading) return
+        if (!reset && outdoorLoading) return // bails if climbs are loading and it isn't reset
         val session = if (reset) {
+            //create new outdoor feed session object on reset
             OutdoorFeedSession(OpenBetaClient()).also {
-                outdoorSession = it
-                outdoorCards.clear()
+                outdoorSession = it //this is the new session
+                outdoorCards.clear() //clears the list of outdoor climbs this fragment has loaded
             }
         } else {
             outdoorSession ?: return
@@ -236,9 +272,12 @@ class FeedFragment : Fragment() {
             feedList?.adapter = null
             feedEmpty?.visibility = View.GONE
         }
+
+        // This coroutine
         viewLifecycleOwner.lifecycleScope.launch {
             val appContext = requireContext().applicationContext
             try {
+                // Tries up to 3 batches so one empty response does not leave the feed blank
                 val cards = withContext(Dispatchers.IO) {
                     buildList {
                         var rounds = 0
@@ -253,6 +292,8 @@ class FeedFragment : Fragment() {
                 val wasEmpty = outdoorCards.isEmpty()
                 outdoorCards.addAll(more)
                 if (!outdoorMode) return@launch
+
+                //if outdoor cards are empty, reset saved and install outdoor adapter
                 if (wasEmpty || feedList?.adapter == null) {
                     savedIds.clear()
                     savedIds.addAll(loadSavedIds(appContext))
@@ -278,18 +319,25 @@ class FeedFragment : Fragment() {
         }
     }
 
+    // Loads the next outdoor batch once the user is near the last card
     private fun maybeLoadMoreOutdoor() {
         if (!outdoorMode || outdoorLoading) return
         val session = outdoorSession ?: return
-        if (!session.hasMore()) return
+        if (!session.hasMore()) return //won't load more as long as there are more climbs
         val list = feedList ?: return
         val layoutManager = list.layoutManager as? LinearLayoutManager ?: return
+
+        // if the list is empty, make count 0 and return
         val count = list.adapter?.itemCount ?: 0
         if (count == 0) return
+
+        //If the list isn't empty, load more climbs if you are at the second to last climb
         val last = layoutManager.findLastVisibleItemPosition()
         if (last >= count - 2) loadOutdoor(reset = false)
     }
 
+    // Puts the outdoor cards into the list
+    // Reuses adapter for each climb
     private fun installOutdoorAdapter() {
         val list = feedList ?: return
         val adapter = FeedClimbAdapter(
@@ -302,6 +350,7 @@ class FeedFragment : Fragment() {
         list.adapter = adapter
     }
 
+    // Reads the signed-in user's saved climb ids from the Favorites table
     private suspend fun loadSavedIds(appContext: android.content.Context): Set<String> {
         val userId = UserSession.userId(appContext)
         if (userId <= 0L) return emptySet()
@@ -314,21 +363,27 @@ class FeedFragment : Fragment() {
         }
     }
 
+    //Saves or unsaves one climb in the Favorites table
     private fun toggleSave(climb: FeedClimb) {
+        // ignore a second tap while the first save is still running
         if (!savesInFlight.add(climb.uuid)) return
         val appContext = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             try {
+                // in case user gets signed out while in the feed
                 val userId = UserSession.userId(appContext)
                 if (userId <= 0L) {
                     Toast.makeText(requireContext(), "Sign in to save climbs", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 val dao = AppDatabase.getInstance(appContext).appDao()
+                // Outdoor saves use -1 because those climbs have no board angel
                 val angle = if (climb.outdoor) OUTDOOR_ANGLE else climb.angleDegrees
+                //get saved from database in an IO thread
                 val existing = withContext(Dispatchers.IO) {
                     dao.findFavorite(userId, climb.uuid, angle)
                 }
+                //If the climb isn't saved, insertFavorite will save it
                 if (existing == null) {
                     withContext(Dispatchers.IO) {
                         dao.insertFavorite(
@@ -349,6 +404,7 @@ class FeedFragment : Fragment() {
                         loadIndoor(reset = true)
                     }
                 } else {
+                    //the climb is already saved so deleteFavorite removes it
                     withContext(Dispatchers.IO) {
                         dao.deleteFavorites(existing.favoriteId)
                     }
@@ -367,6 +423,7 @@ class FeedFragment : Fragment() {
         }
     }
 
+    // Opens the route screen for an indoor climb and sends climb id, angle, and name
     private fun openRoute(climb: FeedClimb) {
         if (climb.outdoor) return
         startActivity(
@@ -380,6 +437,7 @@ class FeedFragment : Fragment() {
     companion object {
         private const val OUTDOOR_ANGLE = -1
 
+        // Builds one string from the current filter so a change can be detected
         private fun filterKey(context: android.content.Context): String {
             val filter = FeedFilterStore.load(context)
             return listOf(
@@ -393,6 +451,7 @@ class FeedFragment : Fragment() {
     }
 }
 
+// Turns a Kilter database row into a card the feed can show
 private fun KilterClimb.toFeedClimb(): FeedClimb = FeedClimb(
     uuid = uuid,
     name = name,
@@ -402,13 +461,20 @@ private fun KilterClimb.toFeedClimb(): FeedClimb = FeedClimb(
     frames = frames,
 )
 
-internal fun FeedFilter.kilterSort(): KilterSort = when (popularity) {
-    FeedFilter.LEAST_CLIMBED -> KilterSort.LEAST
-    FeedFilter.TOP_CLIMBED -> KilterSort.TOP
-    FeedFilter.NEWEST -> KilterSort.NEWEST
-    else -> KilterSort.MOST
+// Turns the filter's popularity choice into the sort kilter.db understands
+internal fun FeedFilter.kilterSort(): KilterSort {
+    if (popularity == FeedFilter.LEAST_CLIMBED) {
+        return KilterSort.LEAST
+    } else if (popularity == FeedFilter.TOP_CLIMBED) {
+        return KilterSort.TOP
+    } else if (popularity == FeedFilter.NEWEST) {
+        return KilterSort.NEWEST
+    } else {
+        return KilterSort.MOST
+    }
 }
 
+// Turns an OpenBeta climb into a card the feed can show
 private fun OutdoorCard.toFeedClimb(): FeedClimb = FeedClimb(
     uuid = climbId,
     name = name,

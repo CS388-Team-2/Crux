@@ -54,12 +54,16 @@ class CreateAccountActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
+            //Doesn't allow the create button to send request twice
             createButton.isEnabled = false
+            //starts coroutine
             lifecycleScope.launch {
+                //moves DB work to IO thread
                 val newUserId = withContext(Dispatchers.IO) {
-                    if (dao.getLogin(username).isNotEmpty()) {
+                    if (dao.getLogin(username).isNotEmpty()) { //check if username exists in login table
                         return@withContext 0L
                     }
+                    //insert login information into DB
                     dao.insertLogin(
                         Login(
                             Username = username,
@@ -68,33 +72,35 @@ class CreateAccountActivity : AppCompatActivity() {
                             LastName = lastName,
                         ),
                     )
+                    //Grabs the newly inserted username from the table
                     dao.getLogin(username).firstOrNull()?.uId ?: -1L
                 }
                 createButton.isEnabled = true
-                when {
-                    newUserId == 0L -> {
-                        Toast.makeText(
-                            this@CreateAccountActivity,
-                            "That username is already taken",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                    newUserId < 0L -> {
-                        Toast.makeText(
-                            this@CreateAccountActivity,
-                            "Could not create account",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                    else -> {
-                        UserSession.save(this@CreateAccountActivity, newUserId, username)
-                        openNext(newUserId, username)
-                    }
+                if (newUserId == 0L) {
+                    //0L means it is taken
+                    Toast.makeText(
+                        this@CreateAccountActivity,
+                        "That username is already taken",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else if (newUserId < 0L) {
+                    // Less than 0L means an error.
+                    Toast.makeText(
+                        this@CreateAccountActivity,
+                        "Could not create account",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    //Anything greater than 0L means so issues
+                    //Saves session and goes to openNext to decide which activity to send to
+                    UserSession.save(this@CreateAccountActivity, newUserId, username)
+                    openNext(newUserId, username)
                 }
             }
         }
     }
 
+    //Checks is permissions have been chosen and sends intent based on that
     private fun openNext(userId: Long, username: String) {
         val intent = if (PermissionChoices.hasChoice(this)) {
             Intent(this, MainActivity::class.java)
