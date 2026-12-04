@@ -34,8 +34,8 @@ class DiaryListAdapter(private val context: Context, private val logs: List<Diar
         }
 
         fun bind(log: DiaryListItem){
-            val hours = log.totalTime/3600000
-            val minutes = (log.totalTime%3600000)/60000
+            val hours = log.totalTime/3600
+            val minutes = (log.totalTime%3600)/60
             dDate.text = log.date
             dTitle.text = log.title
             dTime.text = "${hours}h ${minutes}m"
